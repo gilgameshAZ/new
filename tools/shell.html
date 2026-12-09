@@ -42,7 +42,9 @@ function open_(raw){
   }).then(function(buf){
     var html=new TextDecoder().decode(buf);
     try{localStorage.setItem(KEY,b64(raw));}catch(e){}
-    document.open();document.write(html);document.close();
+    /* On ne remplace la page qu'une fois son chargement terminé : avant, le site s'ajouterait sous le formulaire. */
+    var put=function(){document.open();document.write(html);document.close();};
+    if(document.readyState==="complete")put();else window.addEventListener("load",function(){setTimeout(put,0);});
   });
 }
 function derive(pw){
@@ -52,7 +54,8 @@ function derive(pw){
 }
 if(!window.crypto||!crypto.subtle){err.textContent="Ce navigateur ne permet pas d'ouvrir le site. Essayez avec Safari ou Chrome à jour.";go.disabled=true;return;}
 var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
-if(saved){open_(u8(saved)).catch(function(){try{localStorage.removeItem(KEY);}catch(e){}});}
+var form=document.getElementById("f");
+if(saved){form.style.visibility="hidden";open_(u8(saved)).catch(function(){form.style.visibility="";try{localStorage.removeItem(KEY);}catch(e){}});}
 document.getElementById("f").addEventListener("submit",function(e){
   e.preventDefault();var pw=document.getElementById("pw").value;if(!pw)return;
   go.disabled=true;go.textContent="Ouverture…";err.textContent="";
