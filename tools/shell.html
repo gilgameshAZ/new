@@ -32,6 +32,12 @@ button:disabled{opacity:.6}
 </form>
 <script>
 (function(){
+/* Le navigateur garde la page dix minutes : on vérifie tout de suite s'il existe une version plus récente. */
+var V="{{V}}";
+try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
+  t=(t||"").trim();if(!t||t===V||/[^a-z0-9]/.test(t)) return;
+  var u=new URL(location.href);if(u.searchParams.get("v")===t) return;
+  u.searchParams.set("v",t);location.replace(u.toString());}).catch(function(){});}catch(e){}
 var D={s:"{{S}}",i:"{{I}}",n:600000,c:"{{C}}"},KEY="entrelacs-cle-"+D.s.slice(0,8);
 function u8(s){var r=atob(s),a=new Uint8Array(r.length);for(var k=0;k<r.length;k++)a[k]=r.charCodeAt(k);return a;}
 function b64(a){var s="";a=new Uint8Array(a);for(var k=0;k<a.length;k++)s+=String.fromCharCode(a[k]);return btoa(s);}

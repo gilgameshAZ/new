@@ -54,7 +54,10 @@ const ip = path.join(root, 'index.html');
 if (process.env.NEW_SALT !== '1' && fs.existsSync(ip)) { const pm = /var D=\{s:"([^"]+)"/.exec(fs.readFileSync(ip, 'utf8')); if (pm) salt = Buffer.from(pm[1], 'base64'); }
 const key = crypto.pbkdf2Sync(Buffer.from(pw.normalize('NFC'), 'utf8'), salt, 600000, 32, 'sha256');
 const pe = seal(key, Buffer.from(app, 'utf8'));
+// Numéro de version : la page le compare à version.txt pour se recharger dès qu'une mise à jour est publiée.
+const build = Date.now().toString(36);
 const shell = fs.readFileSync(path.join(__dirname, 'shell.html'), 'utf8')
-  .replace('{{S}}', salt.toString('base64')).replace('{{I}}', pe.i).replace('{{C}}', () => pe.c);
+  .replace('{{S}}', salt.toString('base64')).replace('{{I}}', pe.i).replace('{{C}}', () => pe.c).replace('{{V}}', build);
 fs.writeFileSync(path.join(root, 'index.html'), shell);
+fs.writeFileSync(path.join(root, 'version.txt'), build + '\n');
 console.log('Site verrouillé :', d.events.length, 'sorties, relevé du', d.date);
