@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Entre-Lacs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M12%2014%20H52%20A6%206%200%200%201%2058%2020%20V27%20A5%205%200%200%200%2058%2037%20V44%20A6%206%200%200%201%2052%2050%20H12%20A6%206%200%200%201%206%2044%20V37%20A5%205%200%200%200%206%2027%20V20%20A6%206%200%200%201%2012%2014Z%22%20fill%3D%22%23f2b53a%22%2F%3E%3Cpath%20d%3D%22M15%2041%20L24%2026%20L28.5%2033%20L33%2027%20L41%2041Z%22%20fill%3D%22%2310303d%22%2F%3E%3Cpath%20d%3D%22M47%2020%20V44%22%20stroke%3D%22%2310303d%22%20stroke-width%3D%222.2%22%20stroke-dasharray%3D%222.5%203.5%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<style>
+:root{color-scheme:light dark}
+html,body{height:100%;margin:0}
+body{display:grid;place-items:center;background:#0e1c26;color:#eaf1f4;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}
+form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+p{margin:0;color:#9cb0ba;font-size:14.5px}
+input,button{font:inherit;border-radius:12px;padding:12px 14px;border:1px solid #2a3a44}
+input{background:#152028;color:inherit}
+button{background:#eaf1f4;color:#0e1c26;font-weight:700;border-color:#eaf1f4;cursor:pointer}
+button:disabled{opacity:.6}
+#err{color:#ff8a8f;min-height:1.4em}
+:focus-visible{outline:2px solid #27b3c9;outline-offset:2px}
+</style>
+</head>
+<body>
+<form id="f" autocomplete="off">
+  <h1>Entre-Lacs</h1>
+  <p>Ce site est privé. Entrez le mot de passe pour continuer.</p>
+  <label for="pw" style="position:absolute;left:-9999px">Mot de passe</label>
+  <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password" autofocus>
+  <button id="go" type="submit">Entrer</button>
+  <p id="err" role="alert"></p>
+</form>
+<script>
+(function(){
+var D={s:"{{S}}",i:"{{I}}",n:600000,c:"{{C}}"},KEY="entrelacs-cle-"+D.s.slice(0,8);
+function u8(s){var r=atob(s),a=new Uint8Array(r.length);for(var k=0;k<r.length;k++)a[k]=r.charCodeAt(k);return a;}
+function b64(a){var s="";a=new Uint8Array(a);for(var k=0;k<a.length;k++)s+=String.fromCharCode(a[k]);return btoa(s);}
+var err=document.getElementById("err"),go=document.getElementById("go");
+function open_(raw){
+  return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]).then(function(k){
+    return crypto.subtle.decrypt({name:"AES-GCM",iv:u8(D.i)},k,u8(D.c));
+  }).then(function(buf){
+    var html=new TextDecoder().decode(buf);
+    try{localStorage.setItem(KEY,b64(raw));}catch(e){}
+    document.open();document.write(html);document.close();
+  });
+}
+function derive(pw){
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pw.normalize("NFC")),"PBKDF2",false,["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2",salt:u8(D.s),iterations:D.n,hash:"SHA-256"},k,256);
+  });
+}
+if(!window.crypto||!crypto.subtle){err.textContent="Ce navigateur ne permet pas d'ouvrir le site. Essayez avec Safari ou Chrome à jour.";go.disabled=true;return;}
+var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+if(saved){open_(u8(saved)).catch(function(){try{localStorage.removeItem(KEY);}catch(e){}});}
+document.getElementById("f").addEventListener("submit",function(e){
+  e.preventDefault();var pw=document.getElementById("pw").value;if(!pw)return;
+  go.disabled=true;go.textContent="Ouverture…";err.textContent="";
+  derive(pw).then(open_).catch(function(){go.disabled=false;go.textContent="Entrer";err.textContent="Mot de passe incorrect.";});
+});
+})();
+</script>
+</body>
+</html>
