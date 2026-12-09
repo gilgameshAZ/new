@@ -32,12 +32,16 @@ button:disabled{opacity:.6}
 </form>
 <script>
 (function(){
-/* Le navigateur garde la page dix minutes : on vérifie tout de suite s'il existe une version plus récente. */
+/* Le navigateur garde la page dix minutes : avant d'ouvrir le site, on vérifie s'il existe une version plus récente.
+   La vérification passe en premier, car ouvrir le site annulerait un rechargement en cours. */
 var V="{{V}}";
-try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
-  t=(t||"").trim();if(!t||t===V||/[^a-z0-9]/.test(t)) return;
-  var u=new URL(location.href);if(u.searchParams.get("v")===t) return;
-  u.searchParams.set("v",t);location.replace(u.toString());}).catch(function(){});}catch(e){}
+var fresh=new Promise(function(res){
+  var done=false,fin=function(v){if(!done){done=true;res(v);}};setTimeout(function(){fin(false);},2000);
+  try{fetch("version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
+    t=(t||"").trim();if(!t||t===V||/[^a-z0-9]/.test(t)) return fin(false);
+    var u=new URL(location.href);if(u.searchParams.get("v")===t) return fin(false);
+    u.searchParams.set("v",t);fin(true);location.replace(u.toString());}).catch(function(){fin(false);});}catch(e){fin(false);}
+});
 var D={s:"{{S}}",i:"{{I}}",n:600000,c:"{{C}}"},KEY="entrelacs-cle-"+D.s.slice(0,8);
 function u8(s){var r=atob(s),a=new Uint8Array(r.length);for(var k=0;k<r.length;k++)a[k]=r.charCodeAt(k);return a;}
 function b64(a){var s="";a=new Uint8Array(a);for(var k=0;k<a.length;k++)s+=String.fromCharCode(a[k]);return btoa(s);}
@@ -61,7 +65,7 @@ function derive(pw){
 if(!window.crypto||!crypto.subtle){err.textContent="Ce navigateur ne permet pas d'ouvrir le site. Essayez avec Safari ou Chrome à jour.";go.disabled=true;return;}
 var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
 var form=document.getElementById("f");
-if(saved){form.style.visibility="hidden";open_(u8(saved)).catch(function(){form.style.visibility="";try{localStorage.removeItem(KEY);}catch(e){}});}
+if(saved){form.style.visibility="hidden";fresh.then(function(moving){if(moving) return;open_(u8(saved)).catch(function(){form.style.visibility="";try{localStorage.removeItem(KEY);}catch(e){}});});}
 document.getElementById("f").addEventListener("submit",function(e){
   e.preventDefault();var pw=document.getElementById("pw").value;if(!pw)return;
   go.disabled=true;go.textContent="Ouverture…";err.textContent="";
