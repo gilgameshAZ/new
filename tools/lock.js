@@ -47,7 +47,11 @@ const np = path.join(root, 'private', 'NOTES.md');
 if (fs.existsSync(np)) { const ne = seal(Buffer.from(m[1], 'base64'), fs.readFileSync(np)); fs.writeFileSync(path.join(root, 'notes.enc'), JSON.stringify({ v: 1, i: ne.i, c: ne.c })); }
 
 // Page verrouillée : clé dérivée du mot de passe (PBKDF2, 600 000 tours), site chiffré en AES-256-GCM
-const salt = crypto.randomBytes(16);
+// Le sel est conservé d'une publication à l'autre : les appareils déjà déverrouillés le restent.
+// NEW_SALT=1 (ou un changement de mot de passe) redemande le mot de passe partout.
+let salt = crypto.randomBytes(16);
+const ip = path.join(root, 'index.html');
+if (process.env.NEW_SALT !== '1' && fs.existsSync(ip)) { const pm = /var D=\{s:"([^"]+)"/.exec(fs.readFileSync(ip, 'utf8')); if (pm) salt = Buffer.from(pm[1], 'base64'); }
 const key = crypto.pbkdf2Sync(Buffer.from(pw.normalize('NFC'), 'utf8'), salt, 600000, 32, 'sha256');
 const pe = seal(key, Buffer.from(app, 'utf8'));
 const shell = fs.readFileSync(path.join(__dirname, 'shell.html'), 'utf8')
